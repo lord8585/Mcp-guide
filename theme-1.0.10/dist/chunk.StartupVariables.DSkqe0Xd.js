@@ -1,0 +1,1 @@
+import e from"./chunk.FlagsScreen.BFzlZ8qd.js";import{jsx as t,jsxs as n}from"react/jsx-runtime";function r({model:r,Default:i,className:a}){return n(`div`,{className:a,children:[t(i,{model:r}),t(e,{embedded:!0})]})}export{r as default};

@@ -1,0 +1,101 @@
+import { useEffect, useState } from 'react';
+import { Alert, Button, ServerContentBlock, ServerError, Spinner, httpErrorToHuman, toast, usePanelLocation, useServerPermission } from '@pterodactyl/sdk';
+import { cancelJob, type Detection } from '../api';
+import { useDetection, useJob, useServerIds } from '../hooks';
+import { SOFTWARE_NAMES, softwareIcon } from '../lib/format';
+import JobProgress from '../components/JobProgress';
+import PlatformDialog from '../components/PlatformDialog';
+
+import CodeTab from '../tabs/CodeTab';
+
+
+type Route = 'plugins' | 'mods';
+
+const ROUTE_TITLES: Record<Route, string> = { plugins: 'Plugins', mods: 'Mods' };
+
+export default function ContentScreen({ route }: { route: Route }) {
+    const detection = useDetection();
+    const job = useJob(detection.data?.job);
+    const { identifier } = useServerIds();
+    const { params } = usePanelLocation();
+    const kind = detection.data?.platform.kind;
+    const target = kind ? (kind === 'plugins' || kind === 'proxy' ? 'plugins' : 'mods') : null;
+    const id = params.id ?? identifier;
+
+    useEffect(() => {
+        if (target && target !== route) {
+            // The panel's runtime gate can hide the old route before an SPA transition finishes.
+            window.location.replace(`/server/${encodeURIComponent(id)}/${target}`);
+        }
+    }, [target, route, id]);
+
+    if (detection.isError) {
+        return <ServerError title='Could not read the server' message={httpErrorToHuman(detection.error)} onRetry={() => detection.refetch()} />;
+    }
+
+    if (target && target !== route) {
+        return <Spinner centered />;
+    }
+
+    return (
+        <ServerContentBlock title={ROUTE_TITLES[route]}>
+            {detection.data ? <Content detection={detection.data} running={job.progress?.status === 'running' || (!!detection.data.job && !job.progress)} job={job} installerType={route === 'plugins' ? 'plugin' : 'mod'} /> : <Spinner centered size={Spinner.Size.LARGE} />}
+        </ServerContentBlock>
+    );
+}
+
+function Content({ detection, running, job: { progress, notice, dismiss }, installerType }: { detection: Detection; running: boolean; job: ReturnType<typeof useJob>; installerType: 'plugin' | 'mod' }) {
+    const { identifier } = useServerIds();
+    const canChange = useServerPermission('ext.minecraft-content.version');
+    const canCancel = useServerPermission(['ext.minecraft-content.version', 'ext.minecraft-content.modpacks', 'ext.minecraft-content.worlds'], true);
+    const [editing, setEditing] = useState(false);
+    const installer = detection.types.find((item) => item.type === installerType && item.supported);
+    const { platform } = detection;
+
+    return (
+        <div className='mcc:grid mcc:grid-cols-1 mcc:gap-4'>
+            <div className='mcc:flex mcc:items-center mcc:gap-3 mcc:rounded-sm mcc:bg-card mcc:p-3 mcc:shadow-md'>
+                <img alt='' src={softwareIcon(platform.software)} className='mcc:h-9 mcc:w-9 mcc:shrink-0' />
+                <div className='mcc:min-w-0 mcc:flex-1'>
+                    <h2 className='mcc:font-header mcc:text-sm mcc:font-semibold mcc:uppercase mcc:tracking-wide mcc:break-words mcc:text-foreground'>
+                        {SOFTWARE_NAMES[platform.software] ?? platform.software} {platform.minecraft ?? ''}
+                    </h2>
+                    <p className='mcc:text-xs mcc:break-words mcc:text-muted-foreground'>
+                        {platform.detected ? 'Detected from the server files.' : 'Set by hand.'} Search results only show content for this server.
+                    </p>
+                </div>
+                {canChange && (
+                    <Button.Text size='xsmall' className='mcc:shrink-0' onClick={() => setEditing(true)}>
+                        Change
+                    </Button.Text>
+                )}
+            </div>
+
+            {progress && (running || progress.status === 'failed') && (
+                <JobProgress
+                    progress={progress}
+                    onCancel={canCancel ? () => cancelJob(identifier).then(() => toast.info('Stopping after the current step...')) : undefined}
+                />
+            )}
+
+            {notice && (
+                <Alert type='warning'>
+                    <div className='mcc:flex mcc:items-start mcc:justify-between mcc:gap-4'>
+                        <span>{notice}</span>
+                        <Button.Text size='xsmall' onClick={dismiss}>
+                            Dismiss
+                        </Button.Text>
+                    </div>
+                </Alert>
+            )}
+
+            {installer ? (
+                <CodeTab key={installerType} type={installerType} sources={installer.sources} />
+            ) : (
+                <Alert type='warning'>{`This server is not configured to support ${installerType}s.`}</Alert>
+            )}
+
+            <PlatformDialog open={editing} onClose={() => setEditing(false)} detection={detection} />
+        </div>
+    );
+}

@@ -1,0 +1,1 @@
+import e from"./chunk.BrowserScreen.vw1XJ3_8.js";import{jsx as t}from"react/jsx-runtime";function n(){return t(e,{kind:`mod`})}export{n as default};

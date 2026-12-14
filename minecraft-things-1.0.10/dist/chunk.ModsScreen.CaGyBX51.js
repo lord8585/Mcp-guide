@@ -1,0 +1,2 @@
+import{t as e}from"./chunk.ContentScreen.DAL-ku9U.js";import{jsx as t}from"react/jsx-runtime";function n(){return t(e,{route:`mods`})}export{n as default};
+//# sourceMappingURL=chunk.ModsScreen.CaGyBX51.js.map

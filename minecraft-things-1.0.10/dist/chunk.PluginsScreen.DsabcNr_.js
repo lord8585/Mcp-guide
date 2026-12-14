@@ -1,0 +1,2 @@
+import{t as e}from"./chunk.ContentScreen.DAL-ku9U.js";import{jsx as t}from"react/jsx-runtime";function n(){return t(e,{route:`plugins`})}export{n as default};
+//# sourceMappingURL=chunk.PluginsScreen.DsabcNr_.js.map

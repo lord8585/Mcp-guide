@@ -1,0 +1,1 @@
+import{cn as e}from"@pterodactyl/sdk/theme";import{jsx as t}from"react/jsx-runtime";import{useState as n}from"react";function r({open:r,children:i,className:a}){let[o,s]=n(r);return r&&!o&&s(!0),t(`div`,{"data-open":r||void 0,className:e(`obs-collapse`,a),inert:!r,children:t(`div`,{className:`min-h-0 overflow-hidden`,children:o&&i})})}export{r as t};
